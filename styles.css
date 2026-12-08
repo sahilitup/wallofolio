@@ -277,3 +277,77 @@ header.top{height:56px;display:flex;align-items:center;justify-content:space-bet
 /* Hover preview: scroll through a full-page screenshot */
 .thumb .tall{position:absolute;left:0;top:14%;width:100%;height:auto;opacity:0;transform:translateY(0);transition:opacity .35s var(--ease),transform .9s var(--ease);will-change:transform;pointer-events:none}
 a.card:hover .thumb .tall.ready{opacity:1;transform:translateY(var(--dist,0));transition:opacity .3s var(--ease),transform var(--dur,6s) cubic-bezier(.45,.05,.55,.95) .3s}
+
+/* ——— Touch & feel ——— */
+body{overflow-x:clip}
+a.card,.tile,.dom,.mq-item{-webkit-tap-highlight-color:transparent}
+
+/* Hero: soft drifting light behind the headline, slow sheen on the gradient words */
+.hero{position:relative;isolation:isolate}
+.aurora{position:absolute;left:50%;top:-8%;width:min(1100px,130vw);height:115%;transform:translateX(-50%);z-index:-1;pointer-events:none;filter:blur(70px);opacity:.6}
+.aurora::before,.aurora::after{content:"";position:absolute;width:52%;aspect-ratio:1;border-radius:50%}
+.aurora::before{left:4%;top:2%;background:radial-gradient(circle,rgba(10,102,232,.30),transparent 66%);animation:drift-a 19s ease-in-out infinite alternate}
+.aurora::after{right:2%;top:12%;background:radial-gradient(circle,rgba(224,69,122,.24),rgba(240,138,44,.10) 45%,transparent 68%);animation:drift-b 23s ease-in-out infinite alternate}
+@keyframes drift-a{to{transform:translate(18%,14%) scale(1.15)}}
+@keyframes drift-b{to{transform:translate(-20%,8%) scale(.9)}}
+.hero h1 .grad{background-image:linear-gradient(100deg,#0a66e8 0%,#7a4be0 22%,#e0457a 38%,#f08a2c 50%,#e0457a 62%,#7a4be0 78%,#0a66e8 100%);background-size:200% 100%;animation:sheen 9s ease-in-out infinite alternate}
+@keyframes sheen{from{background-position:0% 50%}to{background-position:100% 50%}}
+
+/* Hero marquee: two rows of real portfolio screenshots drifting past */
+.mq{position:relative;overflow:hidden;padding:6px 0 clamp(44px,7vw,84px);opacity:0;transition:opacity 1.2s var(--ease);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.mq.on{opacity:1}
+.mq-rows{display:flex;flex-direction:column;gap:16px;transform:perspective(1800px) rotateX(14deg) scale(1.04);transform-origin:50% 0}
+.mq-track{display:flex;width:max-content;animation:mq 90s linear infinite}
+.mq-track.rev{animation-direction:reverse;animation-duration:110s}
+.mq:hover .mq-track{animation-play-state:paused}
+@keyframes mq{to{transform:translateX(-50%)}}
+.mq-item{flex:none;margin-right:16px;width:clamp(200px,21vw,290px);aspect-ratio:16/10;border-radius:14px;overflow:hidden;position:relative;color:inherit;
+  background:linear-gradient(150deg,color-mix(in oklab,var(--c) 14%,var(--surface)),color-mix(in oklab,var(--c) 34%,var(--surface)));box-shadow:var(--shadow-1);
+  transition:transform .5s var(--spring),box-shadow .35s var(--ease)}
+.mq-item:hover{transform:translateY(-6px) scale(1.03);box-shadow:var(--shadow-2)}
+.mq-item .shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;opacity:0;transition:opacity .9s var(--ease)}
+.mq-item .shot.ready{opacity:1}
+.mq-item b{position:absolute;left:10px;bottom:10px;font-size:12px;font-weight:600;padding:5px 11px;border-radius:980px;background:rgba(255,255,255,.86);color:#1d1d1f;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transform:translateY(6px);transition:all .35s var(--ease)}
+.mq-item:hover b{opacity:1;transform:none}
+@media (hover:none){.mq-item b{opacity:1;transform:none}}
+
+/* Cards and tiles: a light that follows the cursor, a hairline ring that catches it, and a gentle tilt */
+.card{position:relative}
+.card::before{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .4s var(--ease);
+  background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),color-mix(in oklab,var(--c,var(--accent)) 9%,transparent),transparent 60%)}
+.card::after,.tile::after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .4s var(--ease);padding:1px;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),color-mix(in oklab,var(--c,var(--accent)) 75%,transparent),transparent 70%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+a.card:hover::before,a.card:hover::after,.tile:hover::after{opacity:1}
+a.card:hover,a.card.reveal.in:hover{transform:perspective(1100px) translateY(-6px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+a.card:active,a.card.reveal.in:active{transform:perspective(1100px) translateY(-2px) scale(.985);transition:transform .15s var(--ease)}
+
+/* Domain tiles cascade in the first time they scroll into view */
+.tiles:not(.shown) .tile{opacity:0}
+.tiles.shown:not(.settled) .tile{animation:rise .8s var(--ease) both;animation-delay:calc(var(--i,0) * 45ms)}
+
+/* Generic scroll reveal for headings and steps (cards use the same classes) */
+.sec-head.reveal.in,.step.reveal.in{transition:opacity .8s var(--ease),transform .9s var(--ease)}
+.step.reveal.in:nth-child(2){transition-delay:.08s}.step.reveal.in:nth-child(3){transition-delay:.16s}
+.step{transition:transform .5s var(--spring),box-shadow .35s var(--ease)}
+.step.reveal.in:hover,.step:hover{transform:translateY(-4px);box-shadow:var(--shadow-2);transition-delay:0s}
+
+/* Cursor bubble over portfolios (mouse only) */
+.cursor{position:fixed;left:0;top:0;z-index:60;pointer-events:none;transform:translate3d(-100px,-100px,0)}
+.cursor span{display:grid;place-items:center;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;font-size:12px;font-weight:600;letter-spacing:-.01em;
+  background:color-mix(in oklab,var(--ink) 84%,transparent);color:var(--bg);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transform:scale(0);opacity:0;transition:transform .45s var(--spring),opacity .25s var(--ease)}
+.cursor.on span{transform:scale(1);opacity:1}
+.cursor.down span{transform:scale(.82)}
+html.has-cursor a.card,html.has-cursor .mq-item{cursor:none}
+
+/* Filter changes morph the grid (View Transitions where supported) */
+::view-transition-group(*){animation-duration:.5s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}
+
+@media (prefers-reduced-motion:reduce){
+  .mq{opacity:1}.tiles .tile{opacity:1!important}
+  .mq-rows{transform:none}
+}

@@ -32,7 +32,8 @@ async function load(){
   if(!sb){
     $("#demoBanner").hidden = false;
     ITEMS = DEMO_DATA.map((d,i) => ({name:d[0],role:d[1],co:d[2],domains:d[3],exp:d[4],country:d[5],otw:d[6],industry:d[7],url:"#",added:DEMO_DATA.length-i}));
-    loaded = true; return render();
+    ITEMS.forEach((it,i)=>it.vt="c"+i);
+    loaded = true; buildMarquee(); return render();
   }
   const {data, error} = await sb.from("portfolios")
     .select("name,title,company,domains,years,country,open_to_work,industry,url,created_at,featured")
@@ -43,7 +44,8 @@ async function load(){
     return;
   }
   ITEMS = data.map(fromRow).filter(it => it.domains.length);
-  loaded = true; render();
+  ITEMS.forEach((it,i)=>it.vt="c"+i);
+  loaded = true; buildMarquee(); render();
 }
 
 function hash(str){let h=0;for(const ch of str)h=(h*31+ch.charCodeAt(0))>>>0;return h}
@@ -131,7 +133,8 @@ const seen = new Set();
 function card(it){
   const key = it.name + "|" + it.url;
   const fresh = !seen.has(key) && !reduceMotion; seen.add(key);
-  return `<a class="card${fresh?" reveal":""}" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${renderCardBody(it)}</a>`;
+  const vt = it.vt && !reduceMotion ? `;view-transition-name:${it.vt}` : "";
+  return `<a class="card${fresh?" reveal":""}" style="--c:${D[it.domains[0]].c}${vt}" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${renderCardBody(it)}</a>`;
 }
 
 function matchesNonDomain(it){
@@ -149,9 +152,9 @@ function matches(it){
 
 function renderTiles(){
   const count=id=>ITEMS.filter(it=>it.domains.includes(id)).length;
-  $("#tiles").innerHTML = DOMAINS.map(d=>{
+  $("#tiles").innerHTML = DOMAINS.map((d,i)=>{
     const n=count(d.id);
-    return `<button class="tile" style="--c:${d.c}" data-id="${d.id}">
+    return `<button class="tile" style="--c:${d.c};--i:${i}" data-id="${d.id}">
       <span class="glyph">${icon(d.id)}</span>
       <svg class="arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12L12 4M6 4h6v6"/></svg>
       <div><h3>${esc(d.name)}</h3><p>${loaded ? (n ? `${n} portfolio${n===1?"":"s"}` : esc(d.blurb||"")) : "&nbsp;"}</p></div>
@@ -209,31 +212,40 @@ function render(){
                       <h3>The wall is waiting.</h3><p>Be one of the first portfolios people see. It takes a minute.</p>
                       <button class="btn btn-primary" data-submit>Submit your portfolio</button></div>`);
   if(warm) document.querySelectorAll("#grid a.card").forEach(el=>warm.observe(el));
-  if(io) document.querySelectorAll(".card.reveal:not(.in)").forEach(el=>io.observe(el));
-  else document.querySelectorAll(".card.reveal").forEach(el=>el.classList.add("in"));
+  if(io) document.querySelectorAll(".reveal:not(.in)").forEach(el=>io.observe(el));
+  else document.querySelectorAll(".reveal").forEach(el=>el.classList.add("in"));
   const h = state.domains.size===1 ? "#"+[...state.domains][0] : "";
   try{ if(h && location.hash!==h) history.replaceState(null,"",h); else if(!h && D[location.hash.slice(1)]) history.replaceState(null,"",location.pathname+location.search); }catch(_){}
 }
 
+// Filter changes morph the grid where the browser supports View Transitions.
+const canMorph = !reduceMotion && typeof document.startViewTransition === "function";
+function update(){
+  if(!canMorph || !loaded) return render();
+  const wall = $("#wall").getBoundingClientRect();
+  if(wall.top > innerHeight || wall.bottom < 0) return render(); // grid off screen: nothing to animate
+  document.startViewTransition(render);
+}
+const tick = () => { try{ if(navigator.vibrate && navigator.userActivation?.isActive) navigator.vibrate(6); }catch(_){} };
 $("#domains").addEventListener("click",e=>{
   const b=e.target.closest(".dom"); if(!b) return;
-  const id=b.dataset.id;
+  const id=b.dataset.id; tick();
   if(!id) state.domains.clear();
   else state.domains.has(id)?state.domains.delete(id):state.domains.add(id);
-  render();
+  update();
 });
 $("#tiles").addEventListener("click",e=>{
   const b=e.target.closest(".tile"); if(!b) return;
-  state.domains=new Set([b.dataset.id]);
+  state.domains=new Set([b.dataset.id]); tick();
   render();
   $("#wall").scrollIntoView({behavior:reduceMotion?"auto":"smooth"});
 });
 $("#q").oninput=e=>{state.q=e.target.value;render()};
 $("#industry").innerHTML=`<option value="">Any industry</option>`+INDUSTRIES.map(r=>`<option>${esc(r)}</option>`).join("");
-$("#industry").onchange=e=>{state.industry=e.target.value;render()};
-$("#exp").onchange=e=>{state.exp=e.target.value;render()};
-$("#sort").onchange=e=>{state.sort=e.target.value;render()};
-$("#otw").onchange=e=>{state.otw=e.target.checked;render()};
+$("#industry").onchange=e=>{state.industry=e.target.value;update()};
+$("#exp").onchange=e=>{state.exp=e.target.value;update()};
+$("#sort").onchange=e=>{state.sort=e.target.value;update()};
+$("#otw").onchange=e=>{state.otw=e.target.checked;tick();update()};
 
 function fromHash(){const id=location.hash.slice(1); if(D[id]) state.domains=new Set([id]);}
 window.addEventListener("hashchange",()=>{fromHash();render()});
@@ -242,6 +254,54 @@ window.addEventListener("hashchange",()=>{fromHash();render()});
 const nav=$("#nav");
 const onScroll=()=>nav.classList.toggle("scrolled", scrollY>8);
 addEventListener("scroll",onScroll,{passive:true}); onScroll();
+
+// Hero marquee: two rows of real portfolio screenshots, most visual first.
+function buildMarquee(){
+  const mq = $("#mq"); if(!mq) return;
+  const pool = ITEMS.filter(it => /^https:\/\//i.test(it.url));
+  if(pool.length < 6){ mq.remove(); return; }
+  const visual = pool.filter(it => it.domains.includes("design")), rest = pool.filter(it => !it.domains.includes("design"));
+  const pick = [...visual.slice(0,16), ...rest.slice(0,8)].slice(0,24);
+  const half = Math.ceil(pick.length/2), rows = [pick.slice(0,half), pick.slice(half)];
+  const item = it => `<a class="mq-item" tabindex="-1" style="--c:${D[it.domains[0]].c}" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${shotImg(it.url)}<b>${esc(it.name)}</b></a>`;
+  mq.querySelectorAll(".mq-track").forEach((t,i) => { const h = rows[i].map(item).join(""); t.innerHTML = h + h; }); // doubled for a seamless loop
+  mq.querySelectorAll(".shot").forEach(img => img.loading = "eager");
+  requestAnimationFrame(() => mq.classList.add("on"));
+}
+
+// Domain tiles cascade in the first time they're seen.
+(() => {
+  const t = $("#tiles");
+  const show = () => { t.classList.add("shown"); setTimeout(() => t.classList.add("settled"), 1400); };
+  if(reduceMotion || !("IntersectionObserver" in window)) return show();
+  const o = new IntersectionObserver(es => { if(es.some(e => e.isIntersecting)){ o.disconnect(); show(); } }, {rootMargin:"0px 0px -60px 0px"});
+  o.observe(t);
+})();
+
+// Mouse-only polish: light that follows the cursor, a gentle tilt, and a "Visit" bubble.
+if(canHover){
+  const cur = $("#cursor"); document.documentElement.classList.add("has-cursor");
+  let last = null, tx = -100, ty = -100, x = -100, y = -100, raf = 0;
+  const loop = () => { x += (tx - x) * .22; y += (ty - y) * .22; cur.style.transform = `translate3d(${x}px,${y}px,0)`;
+    raf = Math.abs(tx - x) + Math.abs(ty - y) > .3 ? requestAnimationFrame(loop) : 0; };
+  const clear = el => { el.style.removeProperty("--rx"); el.style.removeProperty("--ry"); };
+  document.addEventListener("pointermove", e => {
+    if(e.pointerType !== "mouse") return;
+    tx = e.clientX; ty = e.clientY; if(!raf) raf = requestAnimationFrame(loop);
+    const el = e.target.closest && e.target.closest("a.card, .tile, .mq-item");
+    if(last && last !== el) clear(last);
+    last = el;
+    cur.classList.toggle("on", !!el && !el.classList.contains("tile"));
+    if(!el) return;
+    const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+    el.style.setProperty("--mx", `${(px*100).toFixed(1)}%`); el.style.setProperty("--my", `${(py*100).toFixed(1)}%`);
+    if(el.matches("a.card")){ el.style.setProperty("--rx", `${((.5-py)*4).toFixed(2)}deg`); el.style.setProperty("--ry", `${((px-.5)*5).toFixed(2)}deg`); }
+  }, {passive:true});
+  document.documentElement.addEventListener("mouseleave", () => { cur.classList.remove("on"); if(last){ clear(last); last = null; } });
+  document.addEventListener("pointerdown", () => cur.classList.add("down"));
+  document.addEventListener("pointerup", () => cur.classList.remove("down"));
+  addEventListener("scroll", () => { if(last && !last.matches(":hover")){ clear(last); last = null; cur.classList.remove("on"); } }, {passive:true});
+}
 
 // Submit sheet
 const dlg=$("#dlg"), picked=new Set();
@@ -253,6 +313,7 @@ function renderPick(){
 $("#f-domains").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return; const id=b.dataset.id;
   if(picked.has(id)) picked.delete(id); else if(picked.size<3) picked.add(id);
+  tick();
   renderPick();
 });
 function openSheet(){
