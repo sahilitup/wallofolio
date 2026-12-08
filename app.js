@@ -255,18 +255,110 @@ const nav=$("#nav");
 const onScroll=()=>nav.classList.toggle("scrolled", scrollY>8);
 addEventListener("scroll",onScroll,{passive:true}); onScroll();
 
-// Hero marquee: two rows of real portfolio screenshots, most visual first.
+// Hero globe: real portfolio screenshots on a sphere you can spin. The layout, intro and
+// motion follow MotionSites' free "Photo Globe" prompt, rebuilt in CSS 3D because the
+// screenshot service doesn't allow cross-origin WebGL textures.
 function buildMarquee(){
-  const mq = $("#mq"); if(!mq) return;
+  const host = $("#globe"), sphere = $("#sphere"); if(!host) return;
   const pool = ITEMS.filter(it => /^https:\/\//i.test(it.url));
-  if(pool.length < 6){ mq.remove(); return; }
+  if(pool.length < 8){ $("#globeSec").remove(); return; }
   const visual = pool.filter(it => it.domains.includes("design")), rest = pool.filter(it => !it.domains.includes("design"));
-  const pick = [...visual.slice(0,16), ...rest.slice(0,8)].slice(0,24);
-  const half = Math.ceil(pick.length/2), rows = [pick.slice(0,half), pick.slice(half)];
-  const item = it => `<a class="mq-item" tabindex="-1" style="--c:${D[it.domains[0]].c}" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${shotImg(it.url)}<b>${esc(it.name)}</b></a>`;
-  mq.querySelectorAll(".mq-track").forEach((t,i) => { const h = rows[i].map(item).join(""); t.innerHTML = h + h; }); // doubled for a seamless loop
-  mq.querySelectorAll(".shot").forEach(img => img.loading = "eager");
-  requestAnimationFrame(() => mq.classList.add("on"));
+  const pics = [...visual.slice(0,24), ...rest.slice(0,8)];
+  const D2R = Math.PI/180;
+
+  // Tile layout: nine latitude bands, tiles of varied width, seeded so it's the same every visit.
+  let seed = 20261113; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const BANDS = [11,14,17,21,24,21,17,14,11], GAP = 2.1;
+  const total = BANDS.reduce((a,b)=>a+b,0) + GAP*(BANDS.length-1);
+  let top = (180 - total)/2; const tiles = [];
+  BANDS.forEach((h, ring) => {
+    const c = top + h/2, sc = Math.sin(c*D2R), ws = [];
+    let sum = 0; const g = GAP/sc;
+    while(sum < 360){ const w = h*(.82 + rnd()*.62)/sc; ws.push(w); sum += w + g; }
+    if(ws.length > 2 && sum - 360 > (ws[ws.length-1]+g)/2){ sum -= ws.pop() + g; }
+    const k = 360/sum; let lon = rnd()*360;
+    ws.forEach((w0,i) => {
+      const w = w0*k; let t0 = top, hh = h;
+      if(rnd() < .45){ const cut = rnd()*.2*h; hh = h - cut; if(rnd() < .5) t0 += cut; }
+      tiles.push({ring, idx:i, n:ws.length, lon:lon + w/2, theta:t0 + hh/2, w, h:hh});
+      lon += w + g*k;
+    });
+    top += h + GAP;
+  });
+  sphere.innerHTML = tiles.map((t,i) => { const it = pics[i % pics.length];
+    return `<a class="gt pre" tabindex="-1" draggable="false" title="${esc(it.name)}" style="--c:${D[it.domains[0]].c};--lon:${t.lon.toFixed(2)}deg;--lat:${(90-t.theta).toFixed(2)}deg" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">${shotImg(it.url)}</a>`; }).join("");
+  const els = [...sphere.children];
+  els.forEach(a => { const img = a.querySelector("img"); if(img) img.draggable = false; });
+
+  // Size every tile for the current globe size.
+  function layout(){
+    const W = host.clientWidth, R = W*.467;
+    host.style.perspective = `${(W*.467*3.7).toFixed(0)}px`;
+    sphere.style.setProperty("--R", `${R.toFixed(1)}px`);
+    els.forEach((a,i) => { const t = tiles[i];
+      const hpx = R*t.h*D2R, wpx = R*Math.sin(t.theta*D2R)*t.w*D2R;
+      a.style.width = `${wpx.toFixed(1)}px`; a.style.height = `${hpx.toFixed(1)}px`;
+      a.style.margin = `${(-hpx/2).toFixed(1)}px 0 0 ${(-wpx/2).toFixed(1)}px`;
+      a.style.setProperty("--gr", `${(hpx*.085).toFixed(1)}px`);
+    });
+  }
+  layout();
+  if("ResizeObserver" in window) new ResizeObserver(layout).observe(host);
+
+  // Motion: rest tilt, scroll-coupled spin with coasting, drag with momentum.
+  let rotY = -.6, tilt = .2, vel = 0, last = performance.now(), raf = 0, dragging = false, visible = true;
+  const apply = () => { sphere.style.transform = `rotateX(${(-tilt).toFixed(4)}rad) rotateY(${rotY.toFixed(4)}rad)`; };
+  const frame = now => {
+    const dt = Math.min(.05, (now - last)/1000); last = now;
+    if(!dragging){ rotY += vel*dt; vel *= Math.exp(-2.6*dt); tilt += (.2 - tilt)*(1 - Math.exp(-2.2*dt)); }
+    apply();
+    raf = (dragging || Math.abs(vel) > .002 || Math.abs(tilt - .2) > .0005) && visible ? requestAnimationFrame(frame) : 0;
+  };
+  const kick = () => { if(!raf){ last = performance.now(); raf = requestAnimationFrame(frame); } };
+  apply();
+
+  // Intro: the globe inflates from a squashed band while spinning in; tiles fill in from the bottom ring up.
+  const intro = () => {
+    host.classList.add("built");
+    if(reduceMotion){ els.forEach(a => a.classList.remove("pre")); return; }
+    vel = 2.6; kick();
+    const rings = BANDS.length;
+    els.forEach((a,i) => { const t = tiles[i];
+      const d = (rings - 1 - t.ring)*.2 + (t.idx / t.n)*.42;
+      a.style.transitionDelay = `${d.toFixed(2)}s`;
+      a.classList.remove("pre");
+      setTimeout(() => { a.style.transitionDelay = ""; }, (d + .6)*1000);
+    });
+  };
+  if(reduceMotion) intro(); else setTimeout(intro, 250);
+
+  if("IntersectionObserver" in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; if(visible) kick(); }, {rootMargin:"120px"}).observe(host);
+  if(!reduceMotion){
+    let lastY = scrollY;
+    addEventListener("scroll", () => { const dy = scrollY - lastY; lastY = scrollY; if(!visible) return;
+      vel = Math.max(-6, Math.min(6, vel + dy*.0042)); kick(); }, {passive:true});
+  }
+  let px = 0, py = 0, moved = 0, track = 0, lt = 0;
+  host.addEventListener("pointerdown", e => {
+    if(e.button !== 0) return;
+    dragging = true; moved = 0; px = e.clientX; py = e.clientY; vel = 0; track = 0; lt = performance.now();
+    kick();
+  });
+  host.addEventListener("pointermove", e => {
+    if(!dragging) return;
+    const k = 2.6/host.clientWidth, dx = e.clientX - px, dy = e.clientY - py, now = performance.now();
+    px = e.clientX; py = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    if(moved > 6 && !host.classList.contains("drag")){ host.classList.add("drag"); try{ host.setPointerCapture(e.pointerId); }catch(_){} }
+    rotY += dx*k; tilt = Math.max(-.55, Math.min(.75, tilt + dy*k*.8));
+    const dt = Math.max(.008, (now - lt)/1000); lt = now;
+    track = track*.6 + (dx*k/dt)*.4;
+  });
+  const end = e => { if(!dragging) return; dragging = false; host.classList.remove("drag");
+    try{ host.releasePointerCapture(e.pointerId); }catch(_){}
+    vel = Math.max(-6, Math.min(6, track)); kick(); };
+  host.addEventListener("pointerup", end); host.addEventListener("pointercancel", end);
+  // A drag shouldn't count as a click on the tile under the pointer.
+  host.addEventListener("click", e => { if(moved > 6){ e.preventDefault(); e.stopPropagation(); } }, true);
 }
 
 // Domain tiles cascade in the first time they're seen.
@@ -288,7 +380,7 @@ if(canHover){
   document.addEventListener("pointermove", e => {
     if(e.pointerType !== "mouse") return;
     tx = e.clientX; ty = e.clientY; if(!raf) raf = requestAnimationFrame(loop);
-    const el = e.target.closest && e.target.closest("a.card, .tile, .mq-item");
+    const el = e.target.closest && e.target.closest("a.card, .tile");
     if(last && last !== el) clear(last);
     last = el;
     cur.classList.toggle("on", !!el && !el.classList.contains("tile"));

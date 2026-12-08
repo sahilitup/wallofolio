@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 
@@ -39,7 +39,10 @@
   <div class="stats rise d4" id="stats"></div>
 </header>
 
-<section class="mq" id="mq" aria-hidden="true"><div class="mq-rows"><div class="mq-track"></div><div class="mq-track rev"></div></div></section>
+<section class="globe-sec" id="globeSec">
+  <div class="globe" id="globe" role="img" aria-label="A slowly turning globe of portfolio screenshots. Drag to spin it."><div class="globe-body"><div class="globe-sphere" id="sphere"></div></div><div class="globe-rim" aria-hidden="true"></div></div>
+  <p class="globe-hint" aria-hidden="true">Drag to spin · tap a tile to open</p>
+</section>
 
 <section class="wrap tiles-sec" id="domains-sec">
   <div class="sec-head reveal"><h2>Browse by domain. <span>Pick your world.</span></h2></div>
@@ -140,8 +143,8 @@
 <div class="cursor" id="cursor" aria-hidden="true"><span>Visit ↗</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=7"></script>
-<script src="data.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="data.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
