@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 
@@ -28,7 +28,7 @@
 </nav>
 
 <header class="wrap hero">
-  <div class="eyebrow rise"><span class="dot"></span>Every portfolio reviewed by hand</div>
+  <div class="eyebrow rise"><span class="dot"></span>Every portfolio hand-picked</div>
   <h1 class="rise d1">Great work, <span class="grad">sorted by role.</span></h1>
   <p class="lede rise d2">Real portfolios from people in sales, marketing, finance, consulting and more. Find your people, or join them.</p>
   <div class="ctas rise d3">
@@ -73,6 +73,7 @@
   <div class="banner" id="demoBanner" hidden>Demo mode: showing sample portfolios. Add your Supabase keys to config.js to go live.</div>
   <p class="result-line" id="resultLine"></p>
   <div class="grid" id="grid"><div class="skeleton"><div></div><div></div><div></div></div></div>
+  <p class="web-note">Cards marked <b>From the web</b> are public portfolios we found and featured. Yours, and you'd rather it weren't here? <button type="button" class="linkish" data-remove>Request removal</button></p>
 </main>
 
 <section class="wrap how" id="how">
@@ -116,9 +117,27 @@
   </div>
 </dialog>
 
+<dialog id="rm" aria-labelledby="rmTitle">
+  <form class="dlg" id="rmForm" novalidate>
+    <button type="button" class="close-x" id="rmCancel" aria-label="Close"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>
+    <h2 id="rmTitle">Remove a portfolio</h2>
+    <p class="hint">Paste the link shown on your card. We take it down, no questions asked.</p>
+    <label>Portfolio link<input type="url" id="rm-url" maxlength="300" placeholder="https://" required inputmode="url"></label>
+    <label>Anything we should know?<input type="text" id="rm-note" maxlength="500" placeholder="Optional"></label>
+    <p class="err" id="rm-err" hidden></p>
+    <div class="actions"><button class="btn btn-primary" type="submit" id="rm-submit">Send request</button></div>
+  </form>
+  <div class="dlg done" id="rmDone" hidden>
+    <div class="done-mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h2>Request received.</h2>
+    <p class="hint">We'll take it down shortly.</p>
+    <div class="actions" style="justify-content:center"><button type="button" class="btn btn-dark" id="rmClose">Done</button></div>
+  </div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=4"></script>
-<script src="data.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="data.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

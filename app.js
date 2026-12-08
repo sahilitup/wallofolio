@@ -24,7 +24,7 @@ const icon = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 function fromRow(r){
   return {name:r.name, role:r.title, co:r.company || "Independent", domains:(r.domains||[]).filter(id => D[id]),
     exp:r.years||0, country:r.country||"—", otw:!!r.open_to_work, industry:r.industry||"—",
-    url:safeUrl(r.url), added:Date.parse(r.created_at)||0};
+    url:safeUrl(r.url), added:Date.parse(r.created_at)||0, featured:!!r.featured};
 }
 
 async function load(){
@@ -34,7 +34,7 @@ async function load(){
     loaded = true; return render();
   }
   const {data, error} = await sb.from("portfolios")
-    .select("name,title,company,domains,years,country,open_to_work,industry,url,created_at")
+    .select("name,title,company,domains,years,country,open_to_work,industry,url,created_at,featured")
     .eq("status","approved").order("created_at",{ascending:false}).limit(1000);
   if(error){
     $("#grid").innerHTML = `<div class="empty"><h3>Couldn't load portfolios.</h3><p>Check your connection and refresh the page.</p></div>`;
@@ -86,8 +86,8 @@ window.renderCardBody = (it) => {
     <div class="meta">
       <div class="who"><div class="av" style="background:linear-gradient(140deg,${c},color-mix(in oklab,${c} 60%,#000))">${esc(initials)}</div>
         <div style="min-width:0"><h3>${esc(it.name)}</h3><p>${esc(it.role)} · ${esc(it.co)}</p></div></div>
-      <div class="tags">${it.domains.map(id=>`<span class="tag" style="--c:${D[id].c}">${esc(D[id].name)}</span>`).join("")}</div>
-      <div class="foot"><span>${esc(it.industry)} · ${esc(it.country)} · ${it.exp} yr${it.exp===1?"":"s"}</span><span class="go">View ›</span></div>
+      <div class="tags">${it.domains.map(id=>`<span class="tag" style="--c:${D[id].c}">${esc(D[id].name)}</span>`).join("")}${it.featured?'<span class="tag web" title="Public portfolio featured from the web">From the web</span>':""}</div>
+      <div class="foot"><span>${[it.industry, it.country, it.exp ? `${it.exp} yr${it.exp===1?"":"s"}` : ""].filter(v=>v && v!=="—").map(esc).join(" · ")}</span><span class="go">View ›</span></div>
     </div>`;
 };
 const seen = new Set();
@@ -250,6 +250,24 @@ $("#form").addEventListener("submit",async e=>{
   btn.disabled=false; btn.textContent="Submit for review";
   if(error){console.error(error); return showErr("We couldn't save that. Check the link and try again in a minute.");}
   showThanks();
+});
+
+// Removal requests for featured portfolios
+const rm=$("#rm");
+document.addEventListener("click",e=>{ if(e.target.closest("[data-remove]")){ $("#rmForm").reset(); $("#rmForm").hidden=false; $("#rmDone").hidden=true; $("#rm-err").hidden=true; rm.showModal(); } });
+$("#rmCancel").onclick=()=>rm.close();
+$("#rmClose").onclick=()=>rm.close();
+rm.addEventListener("click",e=>{ if(e.target===rm) rm.close(); });
+$("#rmForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const url=$("#rm-url").value.trim(), note=$("#rm-note").value.trim().slice(0,500)||null, err=$("#rm-err");
+  if(!/^https:\/\/\S+\.\S+/i.test(url)){ err.textContent="Paste the portfolio link exactly as it appears on the card."; err.hidden=false; return; }
+  if(!sb){ $("#rmForm").hidden=true; $("#rmDone").hidden=false; return; }
+  const btn=$("#rm-submit"); btn.disabled=true;
+  const {error}=await sb.from("removal_requests").insert({url, note});
+  btn.disabled=false;
+  if(error){ console.error(error); err.textContent="We couldn't send that. Try again in a minute."; err.hidden=false; return; }
+  $("#rmForm").hidden=true; $("#rmDone").hidden=false;
 });
 
 fromHash(); render(); load();
