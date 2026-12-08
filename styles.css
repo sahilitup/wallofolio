@@ -98,7 +98,7 @@ a{color:var(--accent);text-decoration:none}
 
 /* ——— Domain tiles (bento) ——— */
 .tiles-sec{padding-block:24px 56px}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
 .tile{position:relative;text-align:left;border:0;cursor:pointer;background:var(--surface);border-radius:var(--r);padding:20px 20px 18px;min-height:150px;display:flex;flex-direction:column;justify-content:flex-start;
   box-shadow:var(--shadow-1);overflow:hidden;isolation:isolate;transition:transform .45s var(--spring),box-shadow .3s var(--ease)}
 .tile::before{content:"";position:absolute;inset:auto -30% -55% auto;width:85%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,color-mix(in oklab,var(--c) 30%,transparent),transparent 70%);z-index:-1;transition:transform .6s var(--ease)}
@@ -255,7 +255,6 @@ header.top{height:56px;display:flex;align-items:center;justify-content:space-bet
   .nav-links a{display:none}
   .refine select,.refine .toggle{flex:1 1 calc(50% - 4px)}
   .tiles{grid-template-columns:1fr 1fr;gap:10px}
-  .tile:last-child{grid-column:1/-1}
   .tile{min-height:132px;padding:16px}
   .tile h3{font-size:16px;margin-top:14px}
   .tile .arrow{display:none}
@@ -272,3 +271,9 @@ header.top{height:56px;display:flex;align-items:center;justify-content:space-bet
 .web-note{margin:28px auto 0;max-width:640px;text-align:center;font-size:13px;color:var(--muted);line-height:1.5}
 .linkish{appearance:none;background:none;border:0;padding:0;font:inherit;color:var(--accent);cursor:pointer}
 .linkish:hover{text-decoration:underline}
+
+@media (max-width:1000px) and (min-width:641px){ .tiles{grid-template-columns:repeat(2,1fr)} }
+
+/* Hover preview: scroll through a full-page screenshot */
+.thumb .tall{position:absolute;left:0;top:14%;width:100%;height:auto;opacity:0;transform:translateY(0);transition:opacity .35s var(--ease),transform .9s var(--ease);will-change:transform;pointer-events:none}
+a.card:hover .thumb .tall.ready{opacity:1;transform:translateY(var(--dist,0));transition:opacity .3s var(--ease),transform var(--dur,6s) cubic-bezier(.45,.05,.55,.95) .3s}

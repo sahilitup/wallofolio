@@ -17,6 +17,7 @@ const GLYPH = {
   "consulting":"<path d='M12 3a9 9 0 1 0 9 9h-9z'/><path d='M15 3.5A9 9 0 0 1 20.5 9H15z'/>",
   "supply-chain":"<path d='M2 7h11v9H2z'/><path d='M13 10h4l4 3v3h-8'/><circle cx='6' cy='18' r='2'/><circle cx='17' cy='18' r='2'/>",
   "hr":"<circle cx='9' cy='8' r='3.5'/><path d='M2.5 20a6.5 6.5 0 0 1 13 0'/><circle cx='17' cy='9' r='2.5'/><path d='M17 14.5a4.5 4.5 0 0 1 4.5 4.5'/>",
+  "design":"<path d='M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z'/><path d='M13.5 7.5l3 3'/><path d='M14 20h6'/>",
   "others":"<circle cx='6' cy='6' r='1.6'/><circle cx='12' cy='6' r='1.6'/><circle cx='18' cy='6' r='1.6'/><circle cx='6' cy='12' r='1.6'/><circle cx='12' cy='12' r='1.6'/><circle cx='18' cy='12' r='1.6'/><circle cx='6' cy='18' r='1.6'/><circle cx='12' cy='18' r='1.6'/><circle cx='18' cy='18' r='1.6'/>",
 };
 const icon = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GLYPH[id]||GLYPH.others}</svg>`;
@@ -79,6 +80,42 @@ document.addEventListener("load", e => {
   img.dataset.try = n;
   setTimeout(() => { if(img.isConnected) img.src = shotUrl(img.dataset.url, n); }, 5000 + n * 2000);
 }, true);
+// Hover preview: on devices with a mouse, hovering a card scrolls through a full-page
+// screenshot of the portfolio, so visitors get a feel for the design before clicking.
+const TALL_W = 600, TALL_H = 1800;
+const tallUrl = (url, attempt) => `https://s.wordpress.com/mshots/v1/${encodeURIComponent(url)}?w=${TALL_W}&h=${TALL_H}&vpw=1280&vph=3840${attempt?`&a=${attempt}`:""}`;
+const canHover = matchMedia("(hover:hover) and (pointer:fine)").matches && !reduceMotion;
+function addTall(card){
+  const win = card.querySelector(".win"), shot = card.querySelector(".shot");
+  if(!win || !shot || win.querySelector(".tall")) return;
+  const img = new Image();
+  img.className = "tall"; img.alt = ""; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+  img.dataset.url = shot.dataset.url; img.dataset.try = "0";
+  img.src = tallUrl(img.dataset.url, 0);
+  win.appendChild(img);
+}
+document.addEventListener("load", e => {
+  const img = e.target;
+  if(!(img instanceof HTMLImageElement) || !img.classList.contains("tall")) return;
+  if(img.naturalHeight >= TALL_H * .9){ img.classList.add("ready"); return; }
+  const n = +img.dataset.try + 1;
+  if(n > 6) return;
+  img.dataset.try = n;
+  setTimeout(() => { if(img.isConnected) img.src = tallUrl(img.dataset.url, n); }, 6000 + n * 3000);
+}, true);
+// Warm up the tall screenshot once a card is on screen, so it's ready by the time you hover.
+const warm = canHover && "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+  for(const e of entries) if(e.isIntersecting){ warm.unobserve(e.target); addTall(e.target); }
+}, {rootMargin:"200px"}) : null;
+if(canHover) document.addEventListener("mouseover", e => {
+  const card = e.target.closest && e.target.closest("a.card"); if(!card) return;
+  addTall(card);
+  const img = card.querySelector(".tall.ready"), win = card.querySelector(".win");
+  if(!img || !win) return;
+  const dist = Math.max(0, img.clientHeight - win.clientHeight * .86);
+  img.style.setProperty("--dist", `-${dist}px`);
+  img.style.setProperty("--dur", `${Math.min(9, Math.max(2.5, dist / 110))}s`);
+});
 window.renderCardBody = (it) => {
   const c=D[it.domains[0]].c;
   const initials=it.name.split(/\s+/).map(w=>w[0]||"").slice(0,2).join("").toUpperCase();
@@ -171,6 +208,7 @@ function render(){
                   : `<div class="empty"><div class="orb"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="10" rx="2"/><path d="M17.5 17v4M15.5 19h4"/></svg></div>
                       <h3>The wall is waiting.</h3><p>Be one of the first portfolios people see. It takes a minute.</p>
                       <button class="btn btn-primary" data-submit>Submit your portfolio</button></div>`);
+  if(warm) document.querySelectorAll("#grid a.card").forEach(el=>warm.observe(el));
   if(io) document.querySelectorAll(".card.reveal:not(.in)").forEach(el=>io.observe(el));
   else document.querySelectorAll(".card.reveal").forEach(el=>el.classList.add("in"));
   const h = state.domains.size===1 ? "#"+[...state.domains][0] : "";

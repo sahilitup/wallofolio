@@ -9,9 +9,10 @@ window.DOMAINS = [
   {id:"consulting", name:"Consulting", ic:"◐", c:"#1b8fb8", blurb:"Strategy and management"},
   {id:"supply-chain", name:"Supply Chain", ic:"⇄", c:"#e0732b", blurb:"Ops, procurement, logistics"},
   {id:"hr", name:"HR & People", ic:"☺", c:"#c99a12", blurb:"Talent and people teams"},
+  {id:"design", name:"Design & Creative", ic:"✎", c:"#0f9f8f", blurb:"Motion, brand, product and 3D"},
   {id:"others", name:"Others", ic:"…", c:"#4b6378", blurb:"Everything in between"},
 ];
-window.TITLES = ["Sales Manager","Account Executive","Business Development Associate","Marketing Manager","Growth Marketer","Brand Manager","Founder's Office Associate","Chief of Staff","Financial Analyst","Investment Banking Analyst","Management Consultant","Strategy Consultant","Supply Chain Manager","Procurement Lead","HR Business Partner","Talent Acquisition Lead","Product Manager","Operations Manager","MBA Intern","Other"];
+window.TITLES = ["Sales Manager","Account Executive","Business Development Associate","Marketing Manager","Growth Marketer","Brand Manager","Founder's Office Associate","Chief of Staff","Financial Analyst","Investment Banking Analyst","Management Consultant","Strategy Consultant","Supply Chain Manager","Procurement Lead","HR Business Partner","Talent Acquisition Lead","Product Manager","Product Designer","Brand Designer","Motion Designer","Creative Developer","Operations Manager","MBA Intern","Other"];
 window.INDUSTRIES = ["Fintech","Consumer & D2C","E‑commerce","SaaS & B2B","FMCG","Consulting firm","Banking","Healthcare","Edtech","Manufacturing","Logistics","Startup (early stage)"];
 
 // Demo-mode sample entries (placeholder people and companies). Not used once Supabase is configured.
